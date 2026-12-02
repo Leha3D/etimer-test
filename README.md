@@ -1,2 +1,2 @@
-# etimer-test
-tester
+# etimer
+ttt - time to time
