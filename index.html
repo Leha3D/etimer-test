@@ -586,7 +586,7 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 
 <link rel="stylesheet" href="department-tools.css?v=1092">
-<link rel="stylesheet" href="worker-timer.css?v=110">
+<link rel="stylesheet" href="worker-timer.css?v=1101">
 </head>
 <body>
 
@@ -679,7 +679,7 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
   <section class="card controls">
     <div class="timer-layout">
     <div class="timer-main collapsible-panel is-collapsed" data-collapsible-panel data-collapse-key="session">
-    <div class="session-heading">
+    <div class="session-heading worker-panel-heading">
       <div><h2 class="record-heading"><span class="heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span data-i18n="timerHeading">Таймер</span></h2></div>
       <div class="timer-wall-clock"><span data-i18n="currentTime">Текущее время</span><time id="clock"></time></div>
       <button class="collapse-toggle" type="button" data-collapse-toggle aria-controls="sessionContent" aria-expanded="false"><span class="collapse-icon" aria-hidden="true">+</span><span class="sr-only">Развернуть</span></button>
@@ -712,7 +712,7 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
     </div>
     <aside class="timer-additions" aria-label="Дополнительные записи">
       <section class="timer-addition collapsible-panel is-collapsed" data-collapsible-panel data-collapse-key="manual-work" data-worker-group="extra">
-        <div class="panel-heading"><div><h3 class="extra-work-heading"><span class="extra-work-icon" aria-hidden="true">+</span><span data-i18n="manualWorkTitle">Дополнительная работа</span></h3><p data-i18n="manualWorkNote">Отдельная работа: сохраняется в список дополнительных работ.</p></div><button class="collapse-toggle" type="button" data-collapse-toggle aria-controls="manualWorkContent" aria-expanded="false"><span class="collapse-icon" aria-hidden="true">+</span><span class="sr-only">Развернуть</span></button></div>
+        <div class="panel-heading worker-panel-heading"><h3 class="record-heading"><span class="heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 14h8M12 10v8"/></svg></span><span data-i18n="manualWorkTitle">Дополнительная работа</span></h3><button class="collapse-toggle" type="button" data-collapse-toggle aria-controls="manualWorkContent" aria-expanded="false"><span class="collapse-icon" aria-hidden="true">+</span><span class="sr-only">Развернуть</span></button></div>
         <div class="collapsible-content" id="manualWorkContent">
         <div class="manual-grid">
           <div><label for="manualWorkDate" data-i18n="manualWorkDate">Дата *</label><input id="manualWorkDate" type="date" required><div class="mobile-date-picker" data-date-input="manualWorkDate"><select class="mobile-date-day" aria-label="Day"></select><span class="mobile-date-dot">.</span><select class="mobile-date-month" aria-label="Month"></select><span class="mobile-date-dot">.</span><select class="mobile-date-year" aria-label="Year"></select></div></div>

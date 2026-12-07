@@ -1,12 +1,53 @@
 .timer-main {padding:clamp(16px,3vw,26px)}
-.timer-main .session-heading {align-items:center;gap:12px}
-.timer-main .session-heading h2 {margin:0;font-size:clamp(21px,3vw,26px)}
+/* Allow a translated title to wrap to two lines without changing the folded card height. */
+.worker-panel-heading {
+  align-items:center;
+  gap:10px;
+  font-size:clamp(20px,2.4vw,25px);
+  min-height:max(44px,2.3em);
+}
+.worker-panel-heading .record-heading {
+  margin:0;
+  min-width:0;
+  font-size:inherit;
+  font-weight:600;
+  letter-spacing:-.04em;
+  line-height:1.15;
+}
+.timer-layout .collapsible-panel.is-collapsed {padding:12px clamp(14px,2vw,24px)!important}
+#manualWorkContent {padding-top:12px}
 .timer-wall-clock {display:grid;justify-items:end;gap:2px;margin-left:auto}
 .timer-wall-clock span {font-size:12px;color:#b5c6bf}
 .timer-wall-clock time {font-size:16px;font-weight:600;line-height:1.2;color:#edf5f1;font-variant-numeric:tabular-nums}
-.timer-layout .collapse-toggle {display:grid;place-items:center;width:44px;height:44px;color:#93e7bd}
+/* Keep the touch area generous while drawing a smaller control inside it. */
+.timer-layout .collapse-toggle {
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#93e7bd;
+}
 .timer-layout .collapse-toggle .collapse-icon,
-.timer-layout .is-collapsed .collapse-toggle .collapse-icon {transform:none;font:500 24px/1 system-ui,sans-serif}
+.timer-layout .is-collapsed .collapse-toggle .collapse-icon {
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  border:1px solid #4b605e;
+  border-radius:8px;
+  background:#222c2d;
+  font:500 17px/1 system-ui,sans-serif;
+  transform:none;
+}
+.timer-layout .collapse-toggle:is(:hover,:focus-visible) .collapse-icon {
+  border-color:#73e1ae;
+  background:#283433;
+}
+.timer-layout .collapse-toggle:focus-visible {outline:none}
+.timer-layout .collapse-toggle:focus-visible .collapse-icon {outline:2px solid #73e1ae;outline-offset:2px}
 #display {display:grid;justify-items:center;align-content:center;color:#e8f0ec;margin:0 auto;width:100%;padding:clamp(18px,3vw,26px) 0;transition:color .75s ease}
 #display.timer-running {color:#73e1ae}
 #timerFigures {display:flex;align-items:center;gap:1.75%;width:min(89%,316px);margin:0 auto}
