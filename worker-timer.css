@@ -94,3 +94,28 @@
 @media (prefers-reduced-motion:reduce) {#display{transition:none}}
 
 #manualRecordStatus:empty {display:none}
+
+.timer-store-select {position:relative}
+.timer-store-select svg,.timer-store-select span {
+  position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;
+}
+.timer-store-select svg {left:12px;width:19px;height:19px;color:#73e1ae}
+.timer-main .timer-store-select select {width:100%;padding-inline-start:41px}
+#timerStoreHint {left:41px;right:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b5c6bf}
+.timer-store-select:has(option:checked) #timerStoreHint {display:none}
+#workerTimeTotals {
+  display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 8px;
+  margin:0 0 0 auto;padding-inline-start:10px;border-inline-start:1px solid #405652;
+  font-size:12px;line-height:1.35;
+}
+#workerTimeTotals[hidden] {display:none}
+#workerTimeTotals dt {color:#b5c6bf}
+#workerTimeTotals dd {margin:0;text-align:right;white-space:nowrap;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;color:#73e1ae}
+#recentSection .records-actions:has(#workerTimeTotals:not([hidden])) {margin-inline-start:auto}
+.worker-timer-off #recentSection .section-head {margin-bottom:0}
+@media (max-width:760px) {
+  #recentSection .records-actions:has(#workerTimeTotals:not([hidden])) {width:100%;gap:6px;flex-wrap:nowrap}
+  #recentSection #monthlyRecordsBtn {min-width:0;padding:7px 8px;white-space:normal}
+  #recentSection #reportBtn {flex:none}
+  #workerTimeTotals {padding-inline-start:6px;column-gap:5px}
+}

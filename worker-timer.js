@@ -93,7 +93,11 @@ function createWorkerTimer({element:$,translate:t,format,status,owner,send,refre
   }
   function showStore(draft){
     const old=store.querySelector("[data-timer-snapshot]");
-    if(old && (!draft||old.value!==draft.store))old.remove();
+    if(old && (!draft||old.value!==draft.store)){
+      const selected=old.selected;
+      old.remove();
+      if(selected)store.selectedIndex=-1;
+    }
     if(!draft)return;
     if(draft.store && !Array.from(store.options).some(o=>o.value===draft.store)){
       const opt=new Option(draft.store,draft.store);opt.dataset.timerSnapshot="1";store.add(opt);

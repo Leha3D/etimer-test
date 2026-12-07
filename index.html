@@ -586,7 +586,7 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 
 <link rel="stylesheet" href="department-tools.css?v=1092">
-<link rel="stylesheet" href="worker-timer.css?v=1101">
+<link rel="stylesheet" href="worker-timer.css?v=1102">
 </head>
 <body>
 
@@ -687,7 +687,11 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
     <div class="collapsible-content" id="sessionContent">
     <div id="display" role="timer" aria-live="off"><span id="timerFigures" aria-hidden="true"></span><span id="timerText">00:00:00</span></div>
     <input id="worker" type="hidden">
-    <div class="field store-field"><label for="store" data-i18n="storeLabel">Магазин</label><select id="store"><option value="" data-i18n="chooseStore">Выберите магазин</option></select></div>
+    <div class="field store-field"><label for="store" data-i18n="storeLabel">Магазин</label><div class="timer-store-select">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 13v7h14v-7M10 20v-5h4v5"/></svg>
+      <select id="store" aria-describedby="timerStoreHint"></select>
+      <span id="timerStoreHint" data-i18n="chooseStore">Выберите магазин</span>
+    </div></div>
     <div class="timer-actions">
       <button type="button" class="timer-primary" id="start"><span aria-hidden="true">▶</span><span data-i18n="timerStart">Старт</span></button>
       <button type="button" class="timer-primary" id="finish" hidden><span aria-hidden="true">■</span><span data-i18n="finish">Закончить</span></button>
@@ -729,14 +733,18 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
     </div>
   </section>
 
-  <section class="card section" data-worker-group="timer">
+  <section class="card section" id="recentSection">
     <div class="section-head">
-      <h2 class="section-title record-heading"><span class="heading-icon" aria-hidden="true">☷</span><span data-i18n="recent">Последние записи</span> <span class="count">(<span id="recordsCount">0</span>)</span></h2>
+      <h2 class="section-title record-heading" data-worker-group="timer"><span class="heading-icon" aria-hidden="true">☷</span><span data-i18n="recent">Последние записи</span> <span class="count">(<span id="recordsCount">0</span>)</span></h2>
       <div class="records-actions">
         <button class="records-btn pdf-section-btn" id="pdfExportBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M12 11v7m-3-3 3 3 3-3"/></svg><span id="pdfExportLabel">Выгрузка в PDF</span></button>
         <button class="records-btn" id="companyTemplatesBtn" type="button" aria-haspopup="dialog" data-i18n-aria="companyTemplates" aria-label="Бланки компании" title="Бланки компании"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M12 18v-7m-3 3 3-3 3 3"/></svg><span class="tpl-tooltip" aria-hidden="true" data-i18n="companyTemplates">Бланки компании</span></button>
-        <button class="records-btn" id="monthlyRecordsBtn" type="button"><span data-i18n="myRecords">Мои записи</span></button>
-        <button class="record-icon" id="reportBtn" type="button" hidden data-i18n-aria="reportError" aria-label="Ошибка в записи?" title="Ошибка в записи?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v4m0 3v.2"/></svg></button>
+        <button class="records-btn" id="monthlyRecordsBtn" data-worker-group="timer" type="button"><span data-i18n="myRecords">Мои записи</span></button>
+        <button class="record-icon" id="reportBtn" data-worker-group="timer" type="button" hidden data-i18n-aria="reportError" aria-label="Ошибка в записи?" title="Ошибка в записи?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3zM12 9v4m0 3v.2"/></svg></button>
+        <dl id="workerTimeTotals" hidden>
+          <dt data-i18n="workerToday">Сегодня</dt><dd id="today">—</dd>
+          <dt data-i18n="workerThisMonth">За месяц</dt><dd id="workerMonthTotal">—</dd>
+        </dl>
       </div>
     </div>
     <div id="moderatorRecentTools" class="mod-recent-tools">
@@ -772,18 +780,13 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
       </div>
       <div id="modRecentStatus" class="mod-recent-status" aria-live="polite"></div>
     </div>
-    <div class="history-head"><div data-i18n="workerStore">Работник / Магазин</div><div style="text-align:center" data-i18n="dateTime">Дата и время</div><div style="text-align:right" data-i18n="duration">Время</div></div>
-    <div id="history"></div>
-  </section>
-
-  <section class="card total-card">
-    <div class="total-main"><div class="total-icon">▮▮▮</div><div class="total-label"><span data-i18n="totalToday">Общее время сегодня</span><span id="totalWorkerName" class="total-worker-name"></span></div></div>
-    <div class="total-value" id="today">00:00:00</div>
+    <div class="history-head" data-worker-group="timer"><div data-i18n="workerStore">Работник / Магазин</div><div style="text-align:center" data-i18n="dateTime">Дата и время</div><div style="text-align:right" data-i18n="duration">Время</div></div>
+    <div id="history" data-worker-group="timer"></div>
   </section>
 
   <section class="card section" id="manualWorkSection" data-worker-group="extra">
     <div class="section-head">
-      <h2 class="section-title extra-work-heading"><span class="extra-work-icon" aria-hidden="true">+</span><span data-i18n="manualWorkTitle">Дополнительная работа</span></h2>
+      <h2 class="section-title record-heading"><span class="heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 14h8M12 10v8"/></svg></span><span data-i18n="manualWorkTitle">Дополнительная работа</span></h2>
       <select class="manual-work-month" id="manualWorkMonth" aria-label="Month"></select>
     </div>
     <button id="headAddExtra" class="records-btn head-entry-trigger" type="button" disabled aria-haspopup="dialog"><span aria-hidden="true">＋</span><span data-i18n="headAddExtra">Добавить дополнительную работу</span></button>
@@ -1296,7 +1299,7 @@ body.department-head-mode .head-entry-trigger{display:inline-flex;align-items:ce
   </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="worker-timer.js?v=110"></script>
+<script src="worker-timer.js?v=1102"></script>
 <script>
 
 
@@ -1305,7 +1308,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_Cq-omfEW9C9r6pnDWFEpVg_99jM80HS";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{detectSessionInUrl:!window.etimerRecoveryRedirect}});
 let currentUser=null,currentProfile=null;
 window._sheetRecentLoaded=false;
-let todayTotalFromDatabase=0;
+let workerTotalsDay="",workerTotalsVersion=0;
 
 const $=id=>document.getElementById(id);
 function pad(n){return String(n).padStart(2,"0")}
@@ -1452,7 +1455,7 @@ function applyEnglishText(root=document){
 const workerTimer=createWorkerTimer({element:$, translate:t, format:fmt, status:setTimerSync,
   owner:()=>currentUser?.id===currentProfile?.id && currentProfile?.role==="worker" ? currentProfile : null,
   send:sendTimerRecord,
-  refresh:()=>{renderWorkerRecentFromSheet().catch(()=>{});refreshTodayTotalFromDatabase().catch(()=>{});}
+  refresh:()=>{renderWorkerRecentFromSheet().catch(()=>{});refreshWorkerTimeTotals().catch(()=>{});}
 });
 for(const [key,words] of Object.entries(timerWords110)){
   ["ru","en","et"].forEach((locale,i)=>translations[locale][key]=words[i]);
@@ -1550,11 +1553,12 @@ document.querySelectorAll("[data-collapse-toggle]").forEach(toggle=>toggle.addEv
 }));
 restoreCollapsedPanels();
 refreshCollapseToggles();
+Object.assign(translations.ru,{workerToday:"Сегодня",workerThisMonth:"За месяц"});
+Object.assign(translations.en,{workerToday:"Today",workerThisMonth:"This month"});
+Object.assign(translations.et,{workerToday:"Täna",workerThisMonth:"Sel kuul"});
 function refreshStorePlaceholders(){
-  ["store","manualRecordStore"].forEach(id=>{
-    const select=$(id);
-    if(select?.options?.length) select.options[0].textContent=t("chooseStore");
-  });
+  const placeholder=$("manualRecordStore").querySelector('option[value=""]');
+  if(placeholder)placeholder.textContent=t("chooseStore");
 }
 Object.assign(translations.ru,{headAddExtra:"Добавить дополнительную работу",headCurrentOnly:"Выберите работника, который сейчас относится к вашему отделу.",headStoreUnavailable:"Выберите действующий магазин компании.",headEntryConflict:"Эта запись уже сохранена с другими данными. Закройте форму и обновите список.",headSavedReload:"Запись сохранена. Обновите список, чтобы увидеть её."});
 Object.assign(translations.en,{headAddExtra:"Add additional work",headCurrentOnly:"Select a worker currently assigned to one of your departments.",headStoreUnavailable:"Select an active company store.",headEntryConflict:"This entry was already saved with different details. Close the form and refresh the list.",headSavedReload:"Entry saved. Refresh the list to see it."});
@@ -1601,6 +1605,7 @@ function updateAutoCompButton(profile){
 }
 function applyWorkerPanels(){
   const worker=currentProfile?.role==="worker";
+  $("workerTimeTotals").hidden=!worker;
   const timerOff=worker && currentProfile.show_timer_panels===false;
   const extraOff=worker && currentProfile.show_extra_panels===false;
   document.body.classList.toggle("worker-timer-off",timerOff);
@@ -1618,8 +1623,6 @@ function render(){
   workerTimer.render();
 
   const selectedWorker=$("worker").value.trim();
-  $("today").textContent=fmt(todayTotalFromDatabase);
-  $("totalWorkerName").textContent=selectedWorker ? selectedWorker : "";
 
   // The moderator's history is rendered from its own cache, not the hidden timer worker.
   if(managesRecords()) return;
@@ -1640,7 +1643,6 @@ async function renderWorkerRecentFromSheet(isCurrent=recordsViewGuard()){
   if(currentProfile.show_timer_panels===false)return true;
   const workerName=currentProfile.name,version=++ownRecentVersion;
   const valid=()=>isCurrent() && version===ownRecentVersion;
-  ownRecentRecords=[];
   window._sheetRecentLoaded = false;
   $("history").innerHTML=`<div class="empty">${t("loadingRecords")}</div>`;
   try{
@@ -1651,7 +1653,6 @@ async function renderWorkerRecentFromSheet(isCurrent=recordsViewGuard()){
       const at=parseTimeToSeconds(a.start)||0, bt=parseTimeToSeconds(b.start)||0;
       return (bd?.year||0)-(ad?.year||0) || (bd?.month||0)-(ad?.month||0) || (bd?.day||0)-(ad?.day||0) || bt-at;
     }).slice(0,5);
-    ownRecentRecords=recent;
     if(!recent.length){
       $("history").innerHTML=`<div class="empty">${t("noRecords")}</div>`;
       $("recordsCount").textContent="0";
@@ -1667,7 +1668,7 @@ async function renderWorkerRecentFromSheet(isCurrent=recordsViewGuard()){
           <div class="history-sub">${escapeReportText(r.store||t("noStore"))}</div>
         </div>
         <div class="history-date">${escapeReportText(date)}<br>${escapeReportText(r.start||"—")}–${escapeReportText(r.end||"—")}</div>
-        <div class="history-duration">${fmt(duration)}${ownEntryActions("timer",r.original)}</div>
+        <div class="history-duration">${fmt(duration)}</div>
       </div>`;
     }).join("");
     $("recordsCount").textContent=String(recent.length);
@@ -1755,7 +1756,7 @@ async function syncRecordToSupabase(r){
   if(existingError) throw existingError;
   if(existing && existing.length) {
     if(currentProfile?.role === "worker") renderWorkerRecentFromSheet().catch(()=>{});
-    refreshTodayTotalFromDatabase().catch(()=>{});
+    refreshWorkerTimeTotals().catch(()=>{});
     return {ok:true,duplicate:true};
   }
 
@@ -1769,7 +1770,7 @@ async function syncRecordToSupabase(r){
   }).select("id").single();
   if(error) throw error;
   if(currentProfile?.role === "worker") renderWorkerRecentFromSheet().catch(()=>{});
-  refreshTodayTotalFromDatabase().catch(()=>{});
+  refreshWorkerTimeTotals().catch(()=>{});
   return {ok:true,id:data?.id || null};
 }
 
@@ -1950,25 +1951,36 @@ async function loadErrorRecords() {
   }
 }
 
-function localDateISO(){
-  const d=new Date();
+function localDateISO(d=new Date()){
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 }
-async function refreshTodayTotalFromDatabase(isCurrent=recordsViewGuard()){
-  if(!isCurrent()) return false;
-  if(!currentUser?.id || !currentProfile?.company_id || currentProfile.role!=="worker"){
-    todayTotalFromDatabase=0;render();return;
+async function refreshWorkerTimeTotals(isCurrent=recordsViewGuard()){
+  if(!isCurrent() || currentProfile?.role!=="worker")return false;
+  const version=++workerTotalsVersion,company=currentProfile.company_id,user=currentUser.id;
+  const now=new Date(),today=localDateISO(now),first=today.slice(0,7)+"-01";
+  const next=localDateISO(new Date(now.getFullYear(),now.getMonth()+1,1));
+  if(workerTotalsDay!==today)$("today").textContent=$("workerMonthTotal").textContent="—";
+  workerTotalsDay=today;
+  try{
+    const rows=await allAccountRows(()=>supabaseClient.from("work_records")
+      .select("work_date,duration_seconds,assembly_seconds,start_time,end_time")
+      .eq("company_id",company).eq("user_id",user).gte("work_date",first).lt("work_date",next)
+      .order("work_date").order("id"));
+    if(version!==workerTotalsVersion || !isCurrent())return false;
+    let daySeconds=0,monthSeconds=0;
+    for(const row of rows){
+      const seconds=Number(row.duration_seconds??row.assembly_seconds??
+        recordDurationSeconds({start:row.start_time,end:row.end_time}));
+      monthSeconds+=seconds;
+      if(row.work_date===today)daySeconds+=seconds;
+    }
+    $("today").textContent=fmt(daySeconds);
+    $("workerMonthTotal").textContent=fmt(monthSeconds);
+    return true;
+  }catch{
+    if(version===workerTotalsVersion && isCurrent())$("today").textContent=$("workerMonthTotal").textContent="—";
+    return false;
   }
-  const {data,error}=await supabaseClient.from("work_records")
-    .select("duration_seconds,assembly_seconds")
-    .eq("company_id",currentProfile.company_id)
-    .eq("user_id",currentUser.id)
-    .eq("work_date",localDateISO());
-  if(!isCurrent()) return false;
-  if(error) throw error;
-  todayTotalFromDatabase=(data||[]).reduce((sum,row)=>sum+Number(row.duration_seconds??row.assembly_seconds??0),0);
-  render();
-  return true;
 }
 function displayDateToISO(value){
   const m=String(value||"").match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
@@ -2134,7 +2146,7 @@ $("reportSend").onclick = sendErrorReport;
 async function loadWorkerStores(isCurrent,preserveSelection=false){
   const sel=$("store");
   if(!currentProfile?.company_id){
-    sel.innerHTML=`<option value="">${escapeReportText(t("chooseStore"))}</option>`;
+    sel.replaceChildren();
     return;
   }
   const {data,error}=await supabaseClient
@@ -2146,12 +2158,12 @@ async function loadWorkerStores(isCurrent,preserveSelection=false){
   if(!isCurrent())return;
   if(error) throw error;
   const selected=preserveSelection && sel.value,manualStore=preserveSelection && $("manualRecordStore").value;
-  const options=`<option value="">${escapeReportText(t("chooseStore"))}</option>` + (data||[])
+  const options=(data||[])
     .map(st=>`<option data-store-id="${escapeReportText(st.id)}" value="${escapeReportText(st.name)}">${escapeReportText(st.name)}</option>`)
     .join("");
   sel.innerHTML=options;
-  $("manualRecordStore").innerHTML=options;
-  if(selected && (data||[]).some(s=>s.name===selected))sel.value=selected;
+  sel.value=selected||"";
+  $("manualRecordStore").innerHTML=`<option value="">${escapeReportText(t("chooseStore"))}</option>`+options;
   if(manualStore && (data||[]).some(s=>s.name===manualStore))$("manualRecordStore").value=manualStore;
 }
 
@@ -2194,7 +2206,6 @@ async function loadMyProfile(user,isCurrent=()=>currentUser?.id===user.id,{resto
       departmentName=dep?.name || "";
     }
     currentProfile.department_name=departmentName;
-    $("totalWorkerName").textContent=userName;
     $("monthlyRecordsBtn").style.display="";
     if(data.show_timer_panels!==false)await loadWorkerStores(isCurrent);
     if(!isCurrent()) return false;
@@ -2202,14 +2213,13 @@ async function loadMyProfile(user,isCurrent=()=>currentUser?.id===user.id,{resto
     if(!isCurrent()) return false;
     if(data.show_extra_panels!==false)await loadManualWorkForUser(currentUser.id,userName);
     if(!isCurrent()) return false;
-    await refreshTodayTotalFromDatabase();
+    await refreshWorkerTimeTotals();
     if(!isCurrent()) return false;
     if($("info")) $("info").innerHTML=t("info");
   } else {
     // Non-workers are authenticated successfully but do not create time entries.
     $("worker").value="";
     $("worker").disabled=true;
-    $("totalWorkerName").textContent="";
     $("monthlyRecordsBtn").style.display="none";
     $("start").disabled=true;
     $("finish").disabled=true;
@@ -2436,7 +2446,7 @@ async function initAuth(){
 
 // Monthly records view — reads the worker's own records from Google Sheets via Apps Script.
 let sheetRecordsCache=null,monthlyLoadVersion=0;
-let ownRecentRecords=[],ownRecentVersion=0;
+let ownRecentVersion=0;
 const MONTH_NAMES={
   ru:["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],
   en:["January","February","March","April","May","June","July","August","September","October","November","December"],
@@ -2495,7 +2505,11 @@ function manualWorkContextMatches(scope){
 }
 function resetManualWorkAccountState(){
   if($("headEntry").open)$("headEntry").close();
-  closeMonthlyRecords();sheetRecordsCache=null;ownRecentRecords=[];ownRecentVersion++;
+  closeMonthlyRecords();sheetRecordsCache=null;ownRecentVersion++;
+  workerTotalsVersion++;workerTotalsDay="";
+  $("workerTimeTotals").hidden=true;
+  $("today").textContent=$("workerMonthTotal").textContent="—";
+  $("store").replaceChildren();
   $("monthlyBody").replaceChildren();
   if($("templateManager")?.open)$("templateManager").close();
   if($("departmentPanel").open)$("departmentPanel").close();
@@ -4439,7 +4453,7 @@ async function changeOwnEntry(draft,action,values={}){
 async function refreshAfterOwnEntry(draft,message){
   if(!draft.view())return;
   const tasks=draft.kind==="manual"?[refreshSelectedManualWork()]:[
-    renderWorkerRecentFromSheet(draft.view),refreshTodayTotalFromDatabase(draft.view)
+    renderWorkerRecentFromSheet(draft.view),refreshWorkerTimeTotals(draft.view)
   ];
   if(draft.kind==="timer" && $("monthlyOverlay").classList.contains("show"))
     tasks.push(reloadMonthlyRecords(currentProfile.name));
@@ -4468,7 +4482,6 @@ function ownListActions(container,kind,findRow){
     }finally{button.disabled=false;}
   });
 }
-ownListActions($("history"),"timer",id=>ownRecentRecords.find(r=>r.original?.id===id)?.original);
 ownListActions($("monthlyBody"),"timer",id=>sheetRecordsCache?.find(r=>r.original?.id===id)?.original);
 ownListActions($("manualWorkList"),"manual",id=>manualWorkRecordsCache.find(r=>r.id===id));
 
@@ -4852,7 +4865,7 @@ async function refreshVisibleRecords(onlyPanelChanges=false){
     const results=await Promise.allSettled(profile.role==="worker" ? [
       profile.show_timer_panels ? renderWorkerRecentFromSheet(isCurrent) : true,
       profile.show_extra_panels ? loadManualWorkForUser(currentUser.id,profile.name,false,isCurrent) : true,
-      refreshTodayTotalFromDatabase(isCurrent)
+      refreshWorkerTimeTotals(isCurrent)
     ] : [renderModeratorRecent(false,isCurrent)]);
     if(!isCurrent()) return;
     const failed=results.some(result=>result.status==="rejected" || result.value===false);
@@ -4970,6 +4983,7 @@ function updateClock(){
   const d=new Date();
   $("clock").textContent=[pad(d.getHours()),pad(d.getMinutes())].join(":");
   workerTimer.tick();
+  if(!document.hidden && workerTotalsDay && workerTotalsDay!==localDateISO(d))void refreshWorkerTimeTotals();
   setDateToday(false);
   refreshTimerSync();
 }
