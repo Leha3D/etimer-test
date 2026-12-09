@@ -1,6 +1,6 @@
 import {labels} from './labels.js?v=101';
 import {ROWS,monthDays,validate,makeWorkbook} from './report.js?v=100';
-import {makePrintPDF,readArtwork} from './preview.js?v=101';
+import {makePrintPDF,readArtwork} from './preview.js?v=108';
 import {vehicles,updateVehicles} from './cars.js';
 
 const asset=name=>new URL(name,import.meta.url).href;
@@ -8,8 +8,7 @@ let dialog=null,draft=null,styleReady,zipReady;
 let printDeps;
 const pad=n=>String(n).padStart(2,'0');
 function today(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;}
-function defaultDate(month){return month===today().slice(0,7)?today():`${month}-${monthDays(month)}`;}
-function fresh(p){return {month:today().slice(0,7),reportDate:today(),company:p.company,name:p.name,department:'',job:'',model:'',plate:'',use:'',trips:[],days:new Set(),step:1,purpose:'',km:'',start:'',end:'',meter:false};}
+function fresh(p){const reportDate=today();return {month:reportDate.slice(0,7),reportDate,company:p.company,name:p.name,department:'',job:'',model:'',plate:'',use:'',trips:[],days:new Set(),step:1,purpose:'',km:'',start:'',end:'',meter:false};}
 function resource(tag,attrs){return new Promise((ok,fail)=>{const el=Object.assign(document.createElement(tag),attrs);el.onload=ok;el.onerror=()=>{el.remove();fail(Error('asset'));};document.head.append(el);});}
 function style(){return styleReady??=resource('link',{rel:'stylesheet',href:asset('form.css?v=100')}).catch(e=>{styleReady=null;throw e;});}
 function zipLib(){return zipReady??=resource('script',{src:asset('jszip.min.js')}).then(()=>window.JSZip).catch(e=>{zipReady=null;throw e;});}
@@ -39,8 +38,7 @@ export async function open(p){
   d.setAttribute('aria-labelledby','ac-title');
   d.innerHTML=`<header><div><small class="ac-brand"></small><h2 id="ac-title">${l.title}</h2></div><button type="button" class="ac-close" aria-label="${l.close}" title="${l.close}">×</button></header>
   <form class="ac-details"><h3 tabindex="-1">1 · ${l.details}</h3><div class="ac-grid">
-  <label>${l.month}<input name="month" type="month" required min="1901-01" max="9999-12" pattern="[0-9]{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM"></label>
-  <label>${l.reportDate}<input name="reportDate" type="date" min="1901-01-01" max="9999-12-31" required></label>
+  <div class="period-field"><label id="acDateLabel" for="acDateButton">${l.reportDate}</label><div class="period-picker" id="acDate"></div></div>
   ${text('name',100)}${text('job',100,true)}${text('department',100,true)}<div class="ac-saved" hidden><label>${l.saved}<select class="ac-car-select"></select></label><button type="button" class="ac-forget" hidden>${l.forget}</button></div>${text('model',60)}${text('plate',20)}
   <label>${l.use}<select name="use" required><option value="">${l.select}</option><option value="owned">${l.owned}</option><option value="leased">${l.leased}</option></select></label></div><label class="ac-toggle"><input type="checkbox" class="ac-remember">${l.remember}</label>
   <p>${l.note}</p><div class="ac-actions"><button type="button" class="ac-reset">${l.reset}</button><button class="ac-primary">${l.next} →</button></div></form>
@@ -51,7 +49,7 @@ export async function open(p){
   <button class="ac-add">${l.add}</button></form>
   <h4>${l.list}</h4><ol class="ac-list"></ol><div class="ac-total"></div>
   <div class="ac-actions"><button type="button" class="ac-back">← ${l.back}</button><button type="button" class="ac-view ac-primary">${l.preview} →</button></div></section>
-  <section class="ac-preview" hidden><h3 tabindex="-1">3 · ${l.preview}</h3><div class="ac-preview-total"></div>
+  <section class="ac-preview" hidden><h3 tabindex="-1">3 · ${l.preview}</h3><div class="ac-preview-total"></div><p class="ac-form-name"></p>
   <div class="ac-paper-slot"></div><p class="ac-pdf-message" role="status"></p><button type="button" class="ac-retry" hidden>${l.retry}</button>
   <div class="ac-actions"><button type="button" class="ac-edit-details">${l.editDetails}</button><button type="button" class="ac-edit-trips">${l.editTrips}</button><button type="button" class="ac-open-pdf" disabled>${l.openPdf}</button><button type="button" class="ac-print" disabled>${l.print}</button><button type="button" class="ac-download ac-primary">${l.download}</button></div></section>
   <p class="ac-status" role="status" aria-live="polite"></p>`;
@@ -92,16 +90,29 @@ export async function open(p){
   }
   function summary(){return `${l.count}: ${data.trips.length} · ${l.total}: ${data.trips.reduce((s,r)=>s+r.km,0)} ${l.km} · ${l.sheets}: ${Math.ceil(data.trips.length/ROWS)}`;}
   function clearPaper(){
-    const old=preview;preview=null;$('.ac-paper-slot').replaceChildren();
+    $('.ac-form-name').textContent='';const old=preview;preview=null;$('.ac-paper-slot').replaceChildren();
     if(old?.url)URL.revokeObjectURL(old.url);
     $('.ac-open-pdf').disabled=$('.ac-print').disabled=true;$('.ac-retry').hidden=true;
+  }
+  function workbookFiles(request,form){
+    if(!request.files)request.files=Promise.all([import('./company-workbook.js?v=109'),zipLib(),printAssets()])
+      .then(([feature,zip,{PDFLib}])=>feature.workbookReport(zip,PDFLib,form.bytes,request.snapshot));
+    return request.files;
   }
   async function showPaper(request){
     const active=()=>preview===request && p.active() && dialog===d && d.open;
     $('.ac-pdf-message').textContent=l.printing;
     try{
-      const deps=await printAssets();if(!active())return;
-      const bytes=await makePrintPDF(request.snapshot,deps);if(!active())return;
+      const form=await request.form;if(!active())return;
+      $('.ac-form-name').textContent=p.templateLabel(form);
+      let bytes;
+      if(form.enabled&&form.format==='xlsx'){
+        const files=await workbookFiles(request,form);bytes=files.pdf;
+      }else{
+        const deps=await printAssets();if(!active())return;
+        bytes=await makePrintPDF(request.snapshot,{...deps,companyForm:form.bytes});
+      }
+      if(!active())return;
       const url=request.url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
       const frame=request.frame=document.createElement('iframe');frame.title=l.preview;frame.className='ac-paper';
       frame.onload=()=>{if(active())$('.ac-print').disabled=false;};
@@ -114,7 +125,7 @@ export async function open(p){
       if(data.days.size){notice(l.pending,true);return;}if(!data.trips.length){notice(l.noTrips,true);return;}
       const snap={...data,trips:data.trips.map(r=>({...r}))};
       try{validate(snap);}catch{notice(l.invalid,true);return;}
-      clearPaper();preview={snapshot:snap};void showPaper(preview);
+      clearPaper();preview={snapshot:snap,form:p.readTemplate()};void showPaper(preview);
       $('.ac-preview-total').textContent=summary();
     }else{
       clearPaper();
@@ -122,16 +133,21 @@ export async function open(p){
     data.step=n;details.hidden=n!==1;$('.ac-trips').hidden=n!==2;$('.ac-preview').hidden=n!==3;notice();if(n===2){
     $('.ac-period').textContent=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(data.month+'-01T00:00:00Z'))+' · '+data.plate;drawDays();drawList();drawMeter();
   }d.scrollTop=0;if(focus)$(['','.ac-details h3','.ac-trips h3','.ac-preview h3'][n]).focus();}
-  d.oninput=e=>{const el=e.target;if(el.name && el.name!=='month'){data[el.name]=el.type==='checkbox'?el.checked:el.value;if(el.name==='meter')drawMeter();notice();}};
-  function syncMonth(){
-    const input=field('month'),next=input.value;try{monthDays(next);}catch{notice(l.invalid,true);return false;}
-    if(data.month!==next){
-      if((data.trips.length||data.days.size) && !window.confirm(l.change)){input.value=data.month;return false;}
-      data.month=next;data.trips=[];data.days.clear();field('reportDate').value=data.reportDate=defaultDate(next);
-    }return true;
-  }
-  field('month').onchange=syncMonth;
-  details.onsubmit=e=>{e.preventDefault();if(!syncMonth())return;
+  const picker=window.ETimerPeriodPicker($('#acDate'),{
+    mode:'day',minYear:1901,maxYear:9999,
+    onSelect(date){
+      const month=date.slice(0,7);
+      if(month!==data.month){
+        if((data.trips.length || data.days.size) && !window.confirm(l.change))return false;
+        data.trips=[];data.days.clear();
+      }
+      data.reportDate=date;data.month=month;notice();
+      return true;
+    }
+  });
+  picker.set(data.reportDate,p.lang);
+  d.oninput=e=>{const el=e.target;if(el.name){data[el.name]=el.type==='checkbox'?el.checked:el.value;if(el.name==='meter')drawMeter();notice();}};
+  details.onsubmit=e=>{e.preventDefault();picker.close();
     for(const input of details.querySelectorAll('[name]')){
       input.value=input.value.trim();if(!input.reportValidity())return;data[input.name]=input.value;
     }if($('.ac-remember').checked && p.active()){updateVehicles(p.account,p.companyId,data);$('.ac-remember').checked=false;drawCars();}step(2);};
@@ -158,12 +174,18 @@ export async function open(p){
   $('.ac-reset').onclick=()=>{if(window.confirm(l.clear)){reset();void open(p);}};
   download.onclick=async()=>{
     if(busy||!preview||!p.active())return;
-    const current=()=>p.active() && dialog===d && d.open;
-    const snapshot=preview.snapshot;
+    const request=preview,current=()=>p.active() && dialog===d && d.open && preview===request;
+    const snapshot=request.snapshot;
     busy=true;download.disabled=true;notice(l.working);
     try{
-      const [lib,bytes]=await Promise.all([zipLib(),fetch(asset('form.xlsx')).then(r=>{if(!r.ok)throw Error('template');return r.arrayBuffer();})]);
-      if(!current())return;const file=await makeWorkbook(lib,bytes,snapshot);if(!current())return;
+      const form=await request.form;if(!current())return;
+      let file;
+      if(form.enabled&&form.format==='xlsx')file=(await workbookFiles(request,form)).xlsx;
+      else{
+        const [lib,bytes]=await Promise.all([zipLib(),fetch(asset('form.xlsx')).then(r=>{if(!r.ok)throw Error('template');return r.arrayBuffer();})]);
+        if(!current())return;file=await makeWorkbook(lib,bytes,snapshot);
+      }
+      if(!current())return;
       const url=URL.createObjectURL(new Blob([file],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
       const link=document.createElement('a');link.href=url;link.download=`ETimer-auto-${snapshot.month}.xlsx`;d.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);notice(l.done);
     }catch{if(current())notice(l.failed,true);}finally{busy=false;download.disabled=false;}

@@ -13,14 +13,14 @@ export async function readArtwork(JSZip,bytes){
 
 // Coordinates in PDF points measured from a native print of populated template cells.
 // The background is the actual A4 worksheet, not an HTML reconstruction.
-export async function makePrintPDF(report,{PDFLib,fontkit,art}){
+export async function makePrintPDF(report,{PDFLib,fontkit,art,companyForm}){
   validate(report);
   const doc=await PDFLib.PDFDocument.create();
   doc.setTitle('ETimer-auto-'+report.month);doc.setLanguage('et-EE');doc.registerFontkit(fontkit);
-  const [sheet]=await doc.embedPdf(art.form,[0]);
+  const [sheet]=await doc.embedPdf(companyForm || art.form,[0]);
   const fonts=await Promise.all(art.fonts.map(bytes=>doc.embedFont(bytes,{subset:true})));
   const supported=fonts.map(f=>new Set(f.getCharacterSet()));
-  const branded=originalHeader(report.company),logo=branded?await doc.embedPng(art.logo):null;
+  const branded=originalHeader(report.company),logo=branded && !companyForm?await doc.embedPng(art.logo):null;
   for(const rows of reportPages(report.trips)){
     const page=doc.addPage([sheet.width,sheet.height]);page.drawPage(sheet);
     // Cells stay fixed even for long text. Never draw over labels or neighbouring data.

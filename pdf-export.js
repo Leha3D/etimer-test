@@ -22,17 +22,21 @@
     if (!match || +match[1] > 23 || +match[2] > 59 || +(match[3] || 0) > 59) throw new Error('Invalid record time');
     return `${match[1]}:${match[2]}:${match[3] || '00'}`;
   }
-  function duration(start, end, saved) {
+  function durationSeconds(start, end, saved) {
     if (saved != null && saved !== '') {
       const value = Number(saved);
       if (!Number.isFinite(value) || value < 0) throw new Error('Invalid record duration');
-      return formatSeconds(value);
+      return Math.round(value);
     }
-    if (!start && !end) return '';
+    if (!start && !end) return null;
     if (!start || !end) throw new Error('Incomplete record time');
     const seconds = v => v.split(':').reduce((a, b) => a * 60 + Number(b), 0);
     const delta = seconds(end) - seconds(start);
-    return formatSeconds(delta < 0 ? delta + 86400 : delta);
+    return delta < 0 ? delta + 86400 : delta;
+  }
+  function duration(start, end, saved) {
+    const seconds = durationSeconds(start, end, saved);
+    return seconds == null ? '' : formatSeconds(seconds);
   }
   function formatSeconds(value) {
     const s = Math.round(value);
@@ -72,19 +76,24 @@
       const profile = names.get(String(r.user_id));
       if (!profile || !clean(profile.name)) throw new Error('Worker profile is unavailable');
       const name = clean(profile.name);
-      if (!groups.has(r.user_id)) groups.set(r.user_id, { id: r.user_id, name, rows: [] });
+      if (!groups.has(r.user_id)) groups.set(r.user_id, { id: r.user_id, name, rows: [], totalSeconds: 0, totalPieces: '0' });
       const start = time(r.start_time), end = time(r.end_time);
       const rawQuantity = String(r.quantity_or_notes ?? '');
       const validQuantity = /^\d*$/.test(rawQuantity);
       if (recordType === 'manual' && !validQuantity) legacyQuantity++;
       const dateParts = String(r.work_date).split('-');
-      groups.get(r.user_id).rows.push({ id: r.id, type: recordType, cells: [
+      const group = groups.get(r.user_id);
+      const seconds = durationSeconds(start, end, recordType === 'timer' ? (r.duration_seconds ?? r.assembly_seconds) : null);
+      const pieces = recordType === 'manual' && validQuantity ? rawQuantity : '';
+      group.totalSeconds += seconds ?? 0;
+      if (pieces) group.totalPieces = String(BigInt(group.totalPieces) + BigInt(pieces));
+      group.rows.push({ id: r.id, type: recordType, cells: [
         `${dateParts[2]}.${dateParts[1]}.${dateParts[0]}`,
         [start, end].filter(Boolean).join('\n'),
         r.department_id ? (deps.get(String(r.department_id)) || '-') : '-',
         clean(recordType === 'timer' ? r.store_name : r.work_type) || '-',
-        duration(start, end, recordType === 'timer' ? (r.duration_seconds ?? r.assembly_seconds) : null),
-        recordType === 'manual' && validQuantity ? rawQuantity : '', '', ''
+        seconds == null ? '' : formatSeconds(seconds),
+        pieces, '', ''
       ] });
     }
     return { groups: [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'et') || String(a.id).localeCompare(String(b.id))), legacyQuantity, recordCount: records.length, month, type };
@@ -132,7 +141,7 @@
       return planPages({ rows }, font).map(rows => ({ type, rows }));
     });
   }
-  async function build(prepared, { PDFLib, fontkit, templateBytes, fontBytes }) {
+  async function build(prepared, { PDFLib, fontkit, templateBytes, manualTemplateBytes, fontBytes }) {
     const { PDFDocument } = PDFLib;
     if (!prepared.groups.length) throw new Error('No records');
     const pdf = await PDFDocument.create();
@@ -144,14 +153,15 @@
     const blank = await PDFDocument.load(templateBytes);
     if (blank.getPageCount() !== 1) throw new Error('Invalid PDF template');
     const [background] = await pdf.embedPages([blank.getPage(0)]);
+    const manualBackground = manualTemplateBytes ? (await pdf.embedPdf(manualTemplateBytes, [0]))[0] : background;
     const [year, month] = prepared.month.split('-').map(Number);
     const pageCounts = [];
     for (const group of prepared.groups) {
       const pages = planWorkerPages(group, font);
-      pageCounts.push({ id: group.id, name: group.name, pages: pages.length, records: group.rows.length });
+      pageCounts.push({ id: group.id, name: group.name, pages: pages.length, records: group.rows.length, duration: formatSeconds(group.totalSeconds), pieces: group.totalPieces });
       for (let n = 0; n < pages.length; n++) {
         const p = pdf.addPage([612, 792]);
-        p.drawPage(background);
+        p.drawPage(pages[n].type === "manual" ? manualBackground : background);
         let nameSize = 10;
         while (font.widthOfTextAtSize(group.name, nameSize) > 305 && nameSize > 6.5) nameSize -= .25;
         if (font.widthOfTextAtSize(group.name, nameSize) > 305) throw new Error('Worker name is too long for this form');
